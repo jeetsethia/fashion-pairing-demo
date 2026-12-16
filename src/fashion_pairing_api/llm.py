@@ -31,6 +31,57 @@ class FashionLLM:
         prompt = self._prompt("recommend.txt", f"Item X: {item_x.model_dump_json()}")
         return self._generate(prompt, RecommendResponse, "recommend", request_id)
 
+    def support_chat(self, messages: list[dict[str, str]], request_id: str = "-") -> str:
+        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        conversation = [
+            types.Content(
+                role="user" if message["role"] == "user" else "model",
+                parts=[types.Part.from_text(text=message["content"])],
+            )
+            for message in messages
+        ]
+        started = perf_counter()
+        logger.info(
+            "Gemini request status=started request_id=%s operation=support_chat model=%s",
+            request_id,
+            model,
+        )
+        try:
+            response = self._client.models.generate_content(
+                model=model,
+                contents=conversation,
+                config=types.GenerateContentConfig(
+                    system_instruction=(
+                        "You are the friendly support and style assistant for Forme, a personal wardrobe "
+                        "and outfit pairing app. Help users understand the app's wardrobe, outfit review, "
+                        "saved outfits, calendar, and outfit-of-the-day features. You may also give concise, "
+                        "practical fashion styling advice. Be warm and direct. If asked about something "
+                        "outside product support or fashion, briefly say you can help with Forme or style. "
+                        "Do not claim to access the user's account, wardrobe, or private data; you only see "
+                        "the messages in this chat."
+                    ),
+                    temperature=0.5,
+                ),
+            )
+            answer = (response.text or "").strip() or "I couldn't form a reply just now. Please try again."
+        except Exception:
+            logger.exception(
+                "Gemini request status=failed request_id=%s operation=support_chat model=%s duration_ms=%d",
+                request_id,
+                model,
+                (perf_counter() - started) * 1000,
+            )
+            raise
+        logger.info(
+            "Gemini request status=completed request_id=%s operation=support_chat "
+            "model=%s response_id=%s duration_ms=%d",
+            request_id,
+            model,
+            getattr(response, "response_id", None),
+            (perf_counter() - started) * 1000,
+        )
+        return answer
+
     @staticmethod
     def _prompt(filename: str, item_data: str) -> str:
         return f"{(PROMPT_DIR / filename).read_text()}\n\n{item_data}"

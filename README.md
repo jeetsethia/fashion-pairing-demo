@@ -33,6 +33,7 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `DELETE /wardrobe/calendar/{calendar_date}` — clear the planned outfit for that date.
 - `GET /wardrobe/ootd?date=YYYY-MM-DD&exclude_outfit_id=...` — recommend an outfit not already planned for that date. The least recently worn outfit wins, with random tie-breaking. `date` defaults to the server's current date; pass `exclude_outfit_id` to skip a suggestion.
 - `POST /wardrobe/ootd/wear` with `{"outfit_id":"...","worn_date":"YYYY-MM-DD"}` — record that the outfit was worn. This explicit action is the only one that updates rotation history.
+- `POST /wardrobe/support/chat` with `{"messages":[{"role":"user","content":"How do outfit reviews work?"}]}` — get product support or style guidance from the configured Gemini model. Send up to 12 messages, each up to 1,200 characters; authentication is required.
 
 When a reviewed outfit is saved, its generated preview is copied to the private Supabase Storage bucket `outfit-previews`; `outfits.image_path` stores the user's object path. Outfit list and save responses include a short-lived signed `image_url`. Older outfits without a stored preview continue to display garment color swatches.
 
